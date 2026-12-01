@@ -3,59 +3,52 @@ use std::collections::HashMap;
 
 pub struct AdventPuzzle;
 
-impl Solution for AdventPuzzle {
-    fn part1(input: &str) -> String {
+impl AdventPuzzle {
+    fn input_to_tuple_vec(input: &str) -> Vec<(usize, usize)> {
         // Create a Vec of tuples where the first element is value and the second is count
-        let mut numbers: Vec<_> = input
+        input
             .lines()
             // str to usize
-            .map(|line| line.parse::<usize>().unwrap())
+            .map(|line| line.parse().unwrap())
             // create a hashmap to count entries
             .fold(HashMap::new(), |mut acc, cur| {
-                *acc.entry(cur).or_insert(0_usize) += 1;
+                *acc.entry(cur).or_insert(0) += 1;
                 acc
             })
             // convert to vec of tuples
             .into_iter()
-            .collect();
+            .collect()
+    }
 
-        // sort the vec by count descending
-        numbers.sort_by(|a, b| b.1.cmp(&a.1));
-
+    fn first_three_to_product_string(values: &Vec<(usize, usize)>) -> String {
         // get just the values, take the top 3, multiply together
-        numbers
+        values
             .iter()
             .map(|v| v.0)
             .take(3)
             .product::<usize>()
             .to_string()
     }
+}
+
+impl Solution for AdventPuzzle {
+    fn part1(input: &str) -> String {
+        let mut numbers = Self::input_to_tuple_vec(input);
+
+        // sort the vec by count descending
+        numbers.sort_by(|a, b| b.1.cmp(&a.1));
+
+        Self::first_three_to_product_string(&numbers)
+    }
 
     fn part2(input: &str) -> String {
         // Create a Vec of tuples where the first element is value and the second is count
-        let mut numbers: Vec<_> = input
-            .lines()
-            // str to usize
-            .map(|line| line.parse::<usize>().unwrap())
-            // create a hashmap to count entries
-            .fold(HashMap::new(), |mut acc, cur| {
-                *acc.entry(cur).or_insert(0_usize) += 1;
-                acc
-            })
-            // convert to vec of tuples
-            .into_iter()
-            .collect();
+        let mut numbers = Self::input_to_tuple_vec(input);
 
         // sort the vec by count ascending
         numbers.sort_by(|a, b| a.1.cmp(&b.1));
 
-        // get just the values, take the top 3, multiply together
-        numbers
-            .iter()
-            .map(|v| v.0)
-            .take(3)
-            .product::<usize>()
-            .to_string()
+        Self::first_three_to_product_string(&numbers)
     }
 }
 
