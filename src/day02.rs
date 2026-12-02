@@ -76,11 +76,9 @@ impl FromStr for Waypoints {
 
 pub struct AdventPuzzle;
 
-impl Solution for AdventPuzzle {
-    fn part1(input: &str) -> String {
+impl AdventPuzzle {
+    fn distance_travelled(waypoints: &Waypoints) -> usize {
         let mut total = 0;
-
-        let waypoints = Waypoints::from_str(input.lines().next().unwrap()).unwrap();
         let mut waypoint_iter = waypoints.iter();
         let mut current = Waypoint::Red;
 
@@ -89,26 +87,22 @@ impl Solution for AdventPuzzle {
             total += step;
             current = next;
         }
+        total
+    }
+}
 
-        total.to_string()
+impl Solution for AdventPuzzle {
+    fn part1(input: &str) -> String {
+        let waypoints = Waypoints::from_str(input.lines().next().unwrap()).unwrap();
+
+        Self::distance_travelled(&waypoints).to_string()
     }
 
     fn part2(input: &str) -> String {
-
-        let mut total = 0;
-
         let mut waypoints = Waypoints::from_str(input.lines().next().unwrap()).unwrap();
         waypoints.sort_by(|a, b| b.cmp(a));
-        let mut waypoint_iter = waypoints.iter();
-        let mut current = Waypoint::Red;
 
-        while let Some(&next) = waypoint_iter.next() {
-            let step = current.distance_to(next);
-            total += step;
-            current = next;
-        }
-
-        total.to_string()
+        Self::distance_travelled(&waypoints).to_string()
     }
 }
 
