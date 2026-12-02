@@ -1,17 +1,17 @@
 use crate::solution::Solution;
-use std::ops::Deref;
+use std::ops::{Deref, DerefMut};
 use std::str::FromStr;
 use thiserror::Error;
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(usize)]
 enum Waypoint {
-    Red = 0,
-    Orange = 1,
-    Yellow = 2,
-    Green = 3,
-    Blue = 4,
-    Violet = 5,
+    Orange = 0,
+    Yellow = 1,
+    Green = 2,
+    Blue = 3,
+    Violet = 4,
+    Red = 5,
 }
 
 #[derive(Debug, Error)]
@@ -56,6 +56,12 @@ impl Deref for Waypoints {
     }
 }
 
+impl DerefMut for Waypoints {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
 impl FromStr for Waypoints {
     type Err = WaypointParseError;
 
@@ -87,8 +93,22 @@ impl Solution for AdventPuzzle {
         total.to_string()
     }
 
-    fn part2(_input: &str) -> String {
-        todo!()
+    fn part2(input: &str) -> String {
+
+        let mut total = 0;
+
+        let mut waypoints = Waypoints::from_str(input.lines().next().unwrap()).unwrap();
+        waypoints.sort_by(|a, b| b.cmp(a));
+        let mut waypoint_iter = waypoints.iter();
+        let mut current = Waypoint::Red;
+
+        while let Some(&next) = waypoint_iter.next() {
+            let step = current.distance_to(next);
+            total += step;
+            current = next;
+        }
+
+        total.to_string()
     }
 }
 
@@ -118,10 +138,15 @@ mod test {
         assert_eq!(AdventPuzzle::part1(input), "35");
     }
 
-    #[ignore]
     #[test]
     fn test_part2() {
-        let input = "";
-        assert_eq!(AdventPuzzle::part2(input), "");
+        let input = "vrvbvg";
+        assert_eq!(AdventPuzzle::part2(input), "33");
+
+        let input = "groovyyoyo";
+        assert_eq!(AdventPuzzle::part2(input), "55");
+
+        let input = "roygbvroygbvroygbv";
+        assert_eq!(AdventPuzzle::part2(input), "103");
     }
 }
