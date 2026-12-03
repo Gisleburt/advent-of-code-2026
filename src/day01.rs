@@ -1,5 +1,5 @@
-use std::cmp::Reverse;
 use crate::solution::Solution;
+use std::cmp::Reverse;
 use std::collections::HashMap;
 
 pub struct AdventPuzzle;

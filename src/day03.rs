@@ -9,6 +9,12 @@ enum Feature {
     Tree,
 }
 
+impl Feature {
+    fn is_tree(self) -> bool {
+        self == Self::Tree
+    }
+}
+
 #[derive(Debug, Error)]
 enum FeatureError {
     #[error("'{0}' is not a Feature, expected '.' or '#'")]
@@ -41,16 +47,14 @@ impl Grid {
         self.get(row)?.get(col).copied()
     }
 
-    fn is_tree(&self, row: usize, col: usize) -> bool {
+    fn is_tree_at(&self, row: usize, col: usize) -> bool {
         self.feature_at(row, col) == Some(Feature::Tree)
     }
 
     fn get_squares_at(&self, row: usize, col: usize) -> Vec<Square> {
-        // Most of the time there won't be squares so we'll defer heap allocation
-        let mut squares = Vec::with_capacity(0);
-
+        // Skip squares if there's no tree there
         if self.feature_at(row, col) != Some(Feature::Tree) {
-            return squares;
+            return Vec::with_capacity(0);
         }
 
         // For each additional tree found on the current row, we need to check the same distance
@@ -58,22 +62,17 @@ impl Grid {
         self[row]
             .iter()
             .enumerate()
-            .skip(col+1)
-            .filter_map(|(pos, feature)| {
-                if feature == &Feature::Tree {
-                    Some(pos)
+            .skip(col + 1)
+            .filter_map(|(pos, feature)| feature.is_tree().then_some(pos))
+            .filter_map(|tree_col| {
+                let len = tree_col - col;
+                if self.is_tree_at(row + len, col) && self.is_tree_at(row + len, col + len) {
+                    Some(Square { /* row, col, len */ })
                 } else {
                     None
                 }
             })
-            .for_each(|tree_col| {
-                let len = tree_col - col;
-                if self.is_tree(row + len, col) && self.is_tree(row + len, col + len) {
-                    squares.push(Square { /* row, col, len */ });
-                }
-            });
-
-        squares
+            .collect()
     }
 
     fn get_squares(&self) -> Vec<Square> {
@@ -95,11 +94,17 @@ pub struct AdventPuzzle;
 
 impl Solution for AdventPuzzle {
     fn part1(input: &str) -> String {
-        let grid = Grid (input.lines().map(|line| {
-            line.chars()
-                .map(Feature::try_from)
-                .collect::<Result<Vec<_>, _>>()
-        }).collect::<Result<_, _>>().unwrap());
+        let grid = Grid(
+            input
+                .lines()
+                .map(|line| {
+                    line.chars()
+                        .map(Feature::try_from)
+                        .collect::<Result<Vec<_>, _>>()
+                })
+                .collect::<Result<_, _>>()
+                .unwrap(),
+        );
         grid.get_squares().len().to_string()
     }
 

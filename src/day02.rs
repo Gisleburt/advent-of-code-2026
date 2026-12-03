@@ -1,5 +1,5 @@
 use crate::solution::Solution;
-use std::ops::{Deref, DerefMut};
+use derive_more::{Deref, DerefMut};
 use std::str::FromStr;
 use thiserror::Error;
 
@@ -18,6 +18,8 @@ enum Waypoint {
 enum WaypointParseError {
     #[error("'{0}' is not a Waypoint")]
     NotAWayPoint(char),
+    #[error("No data found")]
+    NoData,
 }
 
 impl TryFrom<char> for Waypoint {
@@ -46,27 +48,17 @@ impl Waypoint {
     }
 }
 
+#[derive(Deref, DerefMut)]
 struct Waypoints(Vec<Waypoint>);
-
-impl Deref for Waypoints {
-    type Target = Vec<Waypoint>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-impl DerefMut for Waypoints {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
-}
 
 impl FromStr for Waypoints {
     type Err = WaypointParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let inner = s
+            .lines()
+            .next()
+            .ok_or(WaypointParseError::NoData)?
             .chars()
             .map(Waypoint::try_from)
             .collect::<Result<_, _>>()?;
@@ -78,28 +70,24 @@ pub struct AdventPuzzle;
 
 impl AdventPuzzle {
     fn distance_travelled(waypoints: &Waypoints) -> usize {
-        let mut total = 0;
-        let waypoint_iter = waypoints.iter();
-        let mut current = Waypoint::Red;
-
-        for &next in waypoint_iter {
-            let step = current.distance_to(next);
-            total += step;
-            current = next;
-        }
-        total
+        let (_last_waypoint, distance) = waypoints
+            .iter()
+            .fold((Waypoint::Red, 0), |(current, distance), &next| {
+                (next, distance + current.distance_to(next))
+            });
+        distance
     }
 }
 
 impl Solution for AdventPuzzle {
     fn part1(input: &str) -> String {
-        let waypoints = Waypoints::from_str(input.lines().next().unwrap()).unwrap();
+        let waypoints = Waypoints::from_str(input).unwrap();
 
         Self::distance_travelled(&waypoints).to_string()
     }
 
     fn part2(input: &str) -> String {
-        let mut waypoints = Waypoints::from_str(input.lines().next().unwrap()).unwrap();
+        let mut waypoints = Waypoints::from_str(input).unwrap();
         waypoints.sort_by(|a, b| b.cmp(a));
 
         Self::distance_travelled(&waypoints).to_string()
