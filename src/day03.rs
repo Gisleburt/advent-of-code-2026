@@ -112,7 +112,6 @@ impl Solution for AdventPuzzle {
 mod test {
     use super::*;
 
-    #[ignore]
     #[test]
     fn test_part1() {
         // 1

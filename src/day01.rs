@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use crate::solution::Solution;
 use std::collections::HashMap;
 
@@ -20,7 +21,7 @@ impl AdventPuzzle {
             .collect()
     }
 
-    fn first_three_to_product_string(values: &Vec<(usize, usize)>) -> String {
+    fn first_three_to_product_string(values: &[(usize, usize)]) -> String {
         // get just the values, take the top 3, multiply together
         values
             .iter()
@@ -36,7 +37,7 @@ impl Solution for AdventPuzzle {
         let mut numbers = Self::input_to_tuple_vec(input);
 
         // sort the vec by count descending
-        numbers.sort_by(|a, b| b.1.cmp(&a.1));
+        numbers.sort_by_key(|a| Reverse(a.1));
 
         Self::first_three_to_product_string(&numbers)
     }
@@ -46,7 +47,7 @@ impl Solution for AdventPuzzle {
         let mut numbers = Self::input_to_tuple_vec(input);
 
         // sort the vec by count ascending
-        numbers.sort_by(|a, b| a.1.cmp(&b.1));
+        numbers.sort_by_key(|a| a.1);
 
         Self::first_three_to_product_string(&numbers)
     }

@@ -79,10 +79,10 @@ pub struct AdventPuzzle;
 impl AdventPuzzle {
     fn distance_travelled(waypoints: &Waypoints) -> usize {
         let mut total = 0;
-        let mut waypoint_iter = waypoints.iter();
+        let waypoint_iter = waypoints.iter();
         let mut current = Waypoint::Red;
 
-        while let Some(&next) = waypoint_iter.next() {
+        for &next in waypoint_iter {
             let step = current.distance_to(next);
             total += step;
             current = next;
