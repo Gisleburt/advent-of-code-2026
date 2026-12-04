@@ -1,7 +1,6 @@
 use crate::day03::FeatureError::NotAFeature;
 use crate::solution::Solution;
-use derive_more::{Deref, DerefMut};
-use std::ops::Add;
+use derive_more::{Add, Deref, DerefMut, Sub};
 use thiserror::Error;
 
 #[derive(Copy, Clone, Debug, PartialEq)]
@@ -36,7 +35,7 @@ impl TryFrom<char> for Feature {
 
 struct Square;
 
-#[derive(Copy, Clone, PartialEq, Debug)]
+#[derive(Copy, Clone, PartialEq, Debug, Add, Sub)]
 struct Vector {
     x: isize,
     y: isize,
@@ -65,17 +64,6 @@ impl Vector {
 
     fn as_usize_tuple(self) -> (usize, usize) {
         (self.x as usize, self.y as usize)
-    }
-}
-
-impl Add for Vector {
-    type Output = Vector;
-
-    fn add(self, rhs: Self) -> Self::Output {
-        Self {
-            x: self.x + rhs.x,
-            y: self.y + rhs.x,
-        }
     }
 }
 
@@ -163,9 +151,10 @@ impl Grid {
 
         trees
             .iter()
-            .filter_map(|&v| {
+            .filter_map(|&tree| {
                 // We know the current position and current position + v are trees, so we only need to
                 // see what happens when we add the rotated v to each
+                let v = tree - current_tree;
                 let rotated = v.rotate_90();
                 let maybe_tree_1 = (current_tree + rotated).as_usize_tuple();
                 let maybe_tree_2 = (current_tree + v + rotated).as_usize_tuple();
@@ -355,7 +344,6 @@ mod test {
         assert_eq!(AdventPuzzle::part1(input), "30");
     }
 
-    #[ignore]
     #[test]
     fn test_part2() {
         // 1
@@ -427,6 +415,6 @@ mod test {
 #######
 #######
 #######";
-        assert_eq!(AdventPuzzle::part2(input), "5");
+        assert_eq!(AdventPuzzle::part2(input), "196");
     }
 }
