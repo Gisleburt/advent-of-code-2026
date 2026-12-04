@@ -13,25 +13,11 @@ enum InstructionParsingError {
 #[derive(Copy, Clone, Debug, PartialEq)]
 enum Instruction {
     Red,
-
     Orange,
     Yellow,
     Green,
     Blue,
     Violet,
-}
-
-impl Instruction {
-    fn next(self) -> Self {
-        match self {
-            Self::Red => Self::Orange,
-            Self::Orange => Self::Yellow,
-            Self::Yellow => Self::Green,
-            Self::Green => Self::Blue,
-            Self::Blue => Self::Violet,
-            Self::Violet => Self::Red,
-        }
-    }
 }
 
 impl fmt::Display for Instruction {
@@ -63,30 +49,6 @@ impl TryFrom<char> for Instruction {
     }
 }
 
-#[derive(Debug, Deref, DerefMut, Clone)]
-struct Code(Vec<Instruction>);
-
-impl Code {
-    fn next(&mut self) {
-        for i in 0..self.len() {
-            self[i] = self[i].next();
-            if self[i] != Instruction::Red {
-                return;
-            }
-        }
-        self.push(Instruction::Red);
-    }
-}
-
-impl FromStr for Code {
-    type Err = InstructionParsingError;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let instructions: Result<Vec<_>, _> = s.chars().map(Instruction::try_from).collect();
-        Ok(Self(instructions?))
-    }
-}
-
 #[derive(Debug, Error)]
 enum DamagedCodeError {
     #[error("Could not apply code, expected '{0}', got '{1}'")]
@@ -114,12 +76,6 @@ impl FromStr for DamagedCode {
 impl DamagedCode {
     fn blank_with_length(length: usize) -> Self {
         Self(vec![None; length])
-    }
-
-    fn can_be_fixed_with(&self, code: &Code) -> bool {
-        self.iter()
-            .zip(code.iter().cycle())
-            .all(|(&left, &right)| left.is_none() || left == Some(right))
     }
 
     fn fewest_repeats(&self) -> usize {
@@ -208,25 +164,6 @@ mod test {
     }
 
     #[test]
-    fn test_can_be_fixed_with() {
-        let damaged = DamagedCode::from_str("o??v???y").unwrap();
-        let code = Code::from_str("ovyvo").unwrap();
-        assert!(damaged.can_be_fixed_with(&code));
-
-        let damaged = DamagedCode::from_str("??bg?v??").unwrap();
-        let code = Code::from_str("bvbg").unwrap();
-        assert!(damaged.can_be_fixed_with(&code));
-
-        let damaged = DamagedCode::from_str("??b?????").unwrap();
-        let code = Code::from_str("b").unwrap();
-        assert!(damaged.can_be_fixed_with(&code));
-
-        let damaged = DamagedCode::from_str("???").unwrap();
-        let code = Code::from_str("r").unwrap();
-        assert!(damaged.can_be_fixed_with(&code));
-    }
-
-    #[test]
     fn test_fewest_repeats() {
         let damaged = DamagedCode::from_str("o??v???y").unwrap();
         assert_eq!(damaged.fewest_repeats(), 5);
@@ -286,7 +223,6 @@ o??v???y
         assert_eq!(AdventPuzzle::part1(input), "16");
     }
 
-    #[ignore]
     #[test]
     fn test_part2() {
         let input = "rro??
