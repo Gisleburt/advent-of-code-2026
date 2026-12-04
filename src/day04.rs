@@ -1,5 +1,6 @@
 use crate::solution::Solution;
 use derive_more::{Deref, DerefMut};
+use std::fmt;
 use std::str::FromStr;
 use thiserror::Error;
 
@@ -12,6 +13,7 @@ enum InstructionParsingError {
 #[derive(Copy, Clone, Debug, PartialEq)]
 enum Instruction {
     Red,
+
     Orange,
     Yellow,
     Green,
@@ -28,6 +30,19 @@ impl Instruction {
             Self::Green => Self::Blue,
             Self::Blue => Self::Violet,
             Self::Violet => Self::Red,
+        }
+    }
+}
+
+impl fmt::Display for Instruction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Red => write!(f, "Red"),
+            Self::Orange => write!(f, "Orange"),
+            Self::Yellow => write!(f, "Yellow"),
+            Self::Green => write!(f, "Green"),
+            Self::Blue => write!(f, "Blue"),
+            Self::Violet => write!(f, "Violet"),
         }
     }
 }
@@ -72,7 +87,13 @@ impl FromStr for Code {
     }
 }
 
-#[derive(Debug, Deref, DerefMut, Clone)]
+#[derive(Debug, Error)]
+enum DamagedCodeError {
+    #[error("Could not apply code, expected '{0}', got '{1}'")]
+    CouldNotApply(Instruction, Instruction),
+}
+
+#[derive(Debug, Deref, DerefMut, Clone, PartialEq)]
 struct DamagedCode(Vec<Option<Instruction>>);
 
 impl FromStr for DamagedCode {
@@ -91,6 +112,10 @@ impl FromStr for DamagedCode {
 }
 
 impl DamagedCode {
+    fn blank_with_length(length: usize) -> Self {
+        Self(vec![None; length])
+    }
+
     fn can_be_fixed_with(&self, code: &Code) -> bool {
         self.iter()
             .zip(code.iter().cycle())
@@ -98,14 +123,58 @@ impl DamagedCode {
     }
 
     fn fewest_repeats(&self) -> usize {
-        let mut code = Code(Vec::with_capacity(self.len()));
+        let max = self.len();
 
-        loop {
-            code.next();
-            if self.can_be_fixed_with(&code) {
-                return code.len();
+        for size in 1..max {
+            if self.check_possible_size(size) {
+                return size;
             }
         }
+
+        // let mut code = Code(Vec::with_capacity(self.len()));
+        //
+        // loop {
+        //     code.next();
+        //     if self.can_be_fixed_with(&code) {
+        //         return code.len();
+        //     }
+        // }
+
+        max
+    }
+
+    fn apply(&mut self, other: &[Option<Instruction>]) -> Result<(), DamagedCodeError> {
+        // We need to check both are the same size
+        assert!(
+            self.len() >= other.len(),
+            "Tester must be longer than thing being tested"
+        );
+
+        self.0
+            .iter_mut()
+            .zip(other.iter().copied())
+            .map(|(s, o)| {
+                // If they're both set and both in different, there's an error
+                if let Some((s, o)) = s.zip(o)
+                    && s != o
+                {
+                    return Err(DamagedCodeError::CouldNotApply(s, o));
+                }
+
+                *s = s.or(o);
+                Ok(())
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(())
+    }
+
+    fn check_possible_size(&self, size: usize) -> bool {
+        let mut tester = Self::blank_with_length(size);
+        self.0
+            .chunks(size)
+            .map(|chunk| tester.apply(chunk))
+            .all(|r| r.is_ok())
     }
 }
 
@@ -131,6 +200,12 @@ impl Solution for AdventPuzzle {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn test_blank_with_length() {
+        let damaged = DamagedCode::blank_with_length(2);
+        assert_eq!(&damaged.0, &[None, None]);
+    }
 
     #[test]
     fn test_can_be_fixed_with() {
@@ -164,6 +239,40 @@ mod test {
 
         let damaged = DamagedCode::from_str("???").unwrap();
         assert_eq!(damaged.fewest_repeats(), 1);
+    }
+
+    #[test]
+    fn test_apply() {
+        let mut tester = DamagedCode(vec![None, None]);
+        let damaged_code = DamagedCode(vec![
+            None,
+            None,
+            Some(Instruction::Red),
+            None,
+            None,
+            Some(Instruction::Green),
+        ]);
+        tester.apply(&damaged_code.0[0..2]).unwrap();
+        assert_eq!(tester, DamagedCode(vec![None, None]));
+        tester.apply(&damaged_code.0[2..4]).unwrap();
+        assert_eq!(tester, DamagedCode(vec![Some(Instruction::Red), None]));
+        tester.apply(&damaged_code.0[4..6]).unwrap();
+        assert_eq!(
+            tester,
+            DamagedCode(vec![Some(Instruction::Red), Some(Instruction::Green)])
+        );
+
+        // This should also work if the repeat isn't perfect
+        let mut tester = DamagedCode(vec![None, None]);
+        let damaged_code =
+            DamagedCode(vec![None, Some(Instruction::Green), Some(Instruction::Red)]);
+        tester.apply(&damaged_code.0[0..2]).unwrap();
+        assert_eq!(tester, DamagedCode(vec![None, Some(Instruction::Green)]));
+        tester.apply(&damaged_code.0[2..]).unwrap();
+        assert_eq!(
+            tester,
+            DamagedCode(vec![Some(Instruction::Red), Some(Instruction::Green)])
+        );
     }
 
     #[test]
