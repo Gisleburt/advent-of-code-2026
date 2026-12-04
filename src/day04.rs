@@ -122,8 +122,9 @@ impl Solution for AdventPuzzle {
             .to_string()
     }
 
-    fn part2(_input: &str) -> String {
-        todo!()
+    fn part2(input: &str) -> String {
+        let input: String = input.lines().collect();
+        Self::part1(&input)
     }
 }
 
@@ -179,7 +180,20 @@ o??v???y
     #[ignore]
     #[test]
     fn test_part2() {
-        let input = "";
-        assert_eq!(AdventPuzzle::part2(input), "");
+        let input = "rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r";
+        assert_eq!(AdventPuzzle::part2(input), "16");
     }
 }
