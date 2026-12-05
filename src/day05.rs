@@ -145,6 +145,45 @@ impl Microwave {
     }
 }
 
+struct MicrowavePredictor {
+    found_microwaves: HashSet<Microwave>,
+    instructions: Instructions,
+}
+
+impl MicrowavePredictor {
+    fn with_instructions(instructions: Instructions) -> Self {
+        // The most possible microwaves
+        let mut found_microwaves = HashSet::with_capacity(9999);
+        found_microwaves.insert(Microwave(0));
+        Self {
+            found_microwaves,
+            instructions,
+        }
+    }
+
+    fn apply_instruction_to_microwave(&mut self, microwave: Microwave, instruction: Instruction) {
+        let found_microwave = microwave.apply(instruction);
+        if !self.found_microwaves.contains(&found_microwave) {
+            self.found_microwaves.insert(found_microwave);
+            let copied_instructions = self.instructions.clone();
+            copied_instructions.iter().for_each(|&next| {
+                self.apply_instruction_to_microwave(found_microwave, next);
+            })
+        }
+    }
+
+    fn find_all_possible_microwaves(&mut self) {
+        let copied_instructions = self.instructions.clone();
+        copied_instructions.iter().for_each(|&next| {
+            self.apply_instruction_to_microwave(Microwave(0), next);
+        })
+    }
+
+    fn sum_found_microwaves(&self) -> usize {
+        self.found_microwaves.iter().map(|m| m.0).sum()
+    }
+}
+
 pub struct AdventPuzzle;
 
 impl Solution for AdventPuzzle {
@@ -160,15 +199,10 @@ impl Solution for AdventPuzzle {
     }
 
     fn part2(input: &str) -> String {
-        // let instructions = parse_instructions(input).unwrap().1;
-        // let combinations = instructions.every_combination_of(...this won't work...);
-        // let unique_results: HashSet<_> = combinations
-        //     .iter()
-        //     .map(Microwave::from_instruction)
-        //     .map(|m| m.0)
-        //     .collect();
-        // unique_results.iter().sum::<usize>().to_string()
-        todo!()
+        let instructions = parse_instructions(input).unwrap().1;
+        let mut predictor = MicrowavePredictor::with_instructions(instructions);
+        predictor.find_all_possible_microwaves();
+        predictor.sum_found_microwaves().to_string()
     }
 }
 
@@ -353,7 +387,6 @@ mod test {
         assert_eq!(AdventPuzzle::part1(input), "4268");
     }
 
-    #[ignore]
     #[test]
     fn test_part2() {
         let input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
