@@ -49,21 +49,10 @@ fn parse_instruction(input: &str) -> IResult<&str, Instruction> {
     delimited(tag("["), parse_instruction_inner, tag("]"))(input)
 }
 
-#[derive(Default, Debug, Copy, Clone, Deref, Display)]
-struct Microwave(usize);
-
 #[derive(Debug, Deref, DerefMut, Clone, PartialEq, Eq, Hash)]
 struct Instructions(Vec<Instruction>);
 
 impl Instructions {
-    fn remove(&self, index: usize) -> Option<(Instruction, Instructions)> {
-        self.get(index).map(|&i| {
-            let mut remainder = self.clone();
-            remainder.0.remove(index);
-            (i, remainder)
-        })
-    }
-
     fn every_combination_of(&self, size: usize) -> Vec<Self> {
         if size == 0 {
             return Vec::with_capacity(0);
@@ -71,9 +60,9 @@ impl Instructions {
 
         let combinations: HashSet<_> = (0..self.len())
             .flat_map(|i| {
-                let (instruction, remaining) = self.remove(i).unwrap();
+                let instruction = self[i];
 
-                let mut combinations = remaining.every_combination_of(size - 1);
+                let mut combinations = self.every_combination_of(size - 1);
 
                 combinations.iter_mut().for_each(|instructions| {
                     instructions.push(instruction);
@@ -92,7 +81,14 @@ fn parse_instructions(input: &str) -> IResult<&str, Instructions> {
     map(separated_list0(space1, parse_instruction), Instructions)(input)
 }
 
+#[derive(Default, Debug, Copy, Clone, Deref, Display, Eq, PartialEq, Hash)]
+struct Microwave(usize);
+
 impl Microwave {
+    fn from_instruction(instructions: &Instructions) -> Microwave {
+        Microwave::default().apply_each(instructions)
+    }
+
     fn apply(self, instruction: Instruction) -> Self {
         match instruction {
             Instruction::Append(value) => self.append(value),
@@ -146,8 +142,15 @@ impl Microwave {
 pub struct AdventPuzzle;
 
 impl Solution for AdventPuzzle {
-    fn part1(_input: &str) -> String {
-        todo!()
+    fn part1(input: &str) -> String {
+        let instructions = parse_instructions(input).unwrap().1;
+        let combinations = instructions.every_combination_of(3);
+        let unique_results: HashSet<_> = combinations
+            .iter()
+            .map(Microwave::from_instruction)
+            .map(|m| m.0)
+            .collect();
+        unique_results.iter().sum::<usize>().to_string()
     }
 
     fn part2(_input: &str) -> String {
@@ -241,7 +244,7 @@ mod test {
             Instruction::Append(3),
         ]);
         let combinations = instructions.every_combination_of(2);
-        assert_eq!(combinations.len(), 9);
+        assert_eq!(combinations.len(), 12);
         assert!(combinations.contains(&Instructions(vec![Instruction::Append(1),])));
         assert!(combinations.contains(&Instructions(vec![Instruction::Append(2),])));
         assert!(combinations.contains(&Instructions(vec![Instruction::Append(3),])));
@@ -268,6 +271,18 @@ mod test {
         assert!(combinations.contains(&Instructions(vec![
             Instruction::Append(3),
             Instruction::Append(2),
+        ])));
+        assert!(combinations.contains(&Instructions(vec![
+            Instruction::Append(1),
+            Instruction::Append(1),
+        ])));
+        assert!(combinations.contains(&Instructions(vec![
+            Instruction::Append(2),
+            Instruction::Append(2),
+        ])));
+        assert!(combinations.contains(&Instructions(vec![
+            Instruction::Append(3),
+            Instruction::Append(3),
         ])));
     }
 
@@ -309,11 +324,10 @@ mod test {
         )
     }
 
-    #[ignore]
     #[test]
     fn test_part1() {
-        let input = "";
-        assert_eq!(AdventPuzzle::part1(input), "");
+        let input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+        assert_eq!(AdventPuzzle::part1(input), "4268");
     }
 
     #[ignore]
