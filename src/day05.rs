@@ -90,13 +90,19 @@ impl Microwave {
     }
 
     fn apply(self, instruction: Instruction) -> Self {
-        match instruction {
+        let next_microwave = match instruction {
             Instruction::Append(value) => self.append(value),
             Instruction::Multiply(value) => self.multiply(value),
             Instruction::Divide(value) => self.divide(value),
             Instruction::Replace(find, replace) => self.replace(find, replace),
             Instruction::Octal => self.octal(),
             Instruction::Backspace => self.backspace(),
+        };
+        // Microwaves only display 4 digits
+        if next_microwave.to_string().len() <= 4 {
+            next_microwave
+        } else {
+            self
         }
     }
     fn apply_each(self, instructions: &Instructions) -> Self {
@@ -153,7 +159,15 @@ impl Solution for AdventPuzzle {
         unique_results.iter().sum::<usize>().to_string()
     }
 
-    fn part2(_input: &str) -> String {
+    fn part2(input: &str) -> String {
+        // let instructions = parse_instructions(input).unwrap().1;
+        // let combinations = instructions.every_combination_of(...this won't work...);
+        // let unique_results: HashSet<_> = combinations
+        //     .iter()
+        //     .map(Microwave::from_instruction)
+        //     .map(|m| m.0)
+        //     .collect();
+        // unique_results.iter().sum::<usize>().to_string()
         todo!()
     }
 }
@@ -325,6 +339,15 @@ mod test {
     }
 
     #[test]
+    fn test_screen_limit() {
+        let microwave = Microwave(4096);
+        let microwave = microwave.apply(Instruction::Multiply(2));
+        assert_eq!(*microwave, 8192);
+        let microwave = microwave.apply(Instruction::Multiply(2));
+        assert_eq!(*microwave, 8192);
+    }
+
+    #[test]
     fn test_part1() {
         let input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
         assert_eq!(AdventPuzzle::part1(input), "4268");
@@ -333,7 +356,7 @@ mod test {
     #[ignore]
     #[test]
     fn test_part2() {
-        let input = "";
-        assert_eq!(AdventPuzzle::part2(input), "");
+        let input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+        assert_eq!(AdventPuzzle::part2(input), "35332647");
     }
 }
