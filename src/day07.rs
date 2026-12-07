@@ -4,8 +4,9 @@ use nom::AsChar;
 use nom::IResult;
 use nom::branch::alt;
 use nom::bytes::complete::{tag, take_while};
-use nom::character::complete::i64;
+use nom::character::complete::{i64, newline};
 use nom::combinator::map;
+use nom::multi::separated_list1;
 use nom::sequence::{separated_pair, tuple};
 
 #[derive(Debug, Deref, PartialEq, Clone, From)]
@@ -99,6 +100,10 @@ impl Instruction {
             Self::between_parser,
         ))(input)
     }
+
+    fn parse_many(input: &str) -> IResult<&str, Vec<Instruction>> {
+        separated_list1(newline, Self::parser)(input)
+    }
 }
 
 pub struct AdventPuzzle;
@@ -121,29 +126,39 @@ mod test {
     fn test_instruction_parser() {
         let input = "X is at 123,456";
         let instruction = Instruction::parser(input).unwrap().1;
-        let expected = Instruction::Exact {
+        let expected_exact = Instruction::Exact {
             subject: Node("X".to_string()),
             pos: Vector { x: 123, y: 456 },
         };
-        assert_eq!(instruction, expected);
+        assert_eq!(instruction, expected_exact);
 
         let input = "Y is -2,+8 from X";
         let instruction = Instruction::parser(input).unwrap().1;
-        let expected = Instruction::Relative {
+        let expected_relative = Instruction::Relative {
             subject: Node("Y".to_string()),
             from: Node("X".to_string()),
             diff: Vector { x: -2, y: 8 },
         };
-        assert_eq!(instruction, expected);
+        assert_eq!(instruction, expected_relative);
 
         let input = "Z is between X and Y";
         let instruction = Instruction::parser(input).unwrap().1;
-        let expected = Instruction::Between {
+        let expected_between = Instruction::Between {
             subject: Node("Z".to_string()),
             a: Node("X".to_string()),
             b: Node("Y".to_string()),
         };
-        assert_eq!(instruction, expected);
+        assert_eq!(instruction, expected_between);
+
+        let input = "X is at 123,456
+Y is -2,+8 from X
+Z is between X and Y";
+        let instructions = Instruction::parse_many(input).unwrap().1;
+
+        assert_eq!(
+            instructions,
+            vec![expected_exact, expected_relative, expected_between]
+        );
     }
 
     #[ignore]
