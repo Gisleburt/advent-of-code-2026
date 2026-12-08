@@ -82,6 +82,29 @@ impl ExtendedString {
         let end = parameters.start + parameters.length - 1;
         self[start..end].to_string()
     }
+
+    const fn password_enhancer() -> usize {
+        // If this was a string, it'd be 100TB
+        100_000_000_000_000
+    }
+
+    fn optimised_password_finder(parameters: &Parameters) -> String {
+        // We know the string grows with each step so the _theoretical_ limit of the string is
+        // whatever it would take to get to the password_enhancer number
+        let max_size_needed = parameters.start + Self::password_enhancer() + parameters.length;
+        let mut current_length = parameters.seed.len();
+        let mut step = 1;
+        let steps = loop {
+            current_length += step;
+            if current_length >= max_size_needed {
+                break step;
+            }
+            step += 1;
+        };
+        dbg!(steps);
+
+        panic!("whoa there");
+    }
 }
 
 pub struct AdventPuzzle;
@@ -93,8 +116,9 @@ impl Solution for AdventPuzzle {
         string.get_password(&parameters)
     }
 
-    fn part2(_input: &str) -> String {
-        todo!()
+    fn part2(input: &str) -> String {
+        let mut parameters = Parameters::parser(input);
+        ExtendedString::optimised_password_finder(&parameters)
     }
 }
 
@@ -144,7 +168,9 @@ Password length: 8";
     #[ignore]
     #[test]
     fn test_part2() {
-        let input = "";
-        assert_eq!(AdventPuzzle::part2(input), "");
+        let input = "Seed: abcde
+Password start: 60
+Password length: 8";
+        assert_eq!(AdventPuzzle::part2(input), "edebcaac");
     }
 }
